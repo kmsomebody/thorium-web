@@ -5,6 +5,12 @@ import { useCallback, useEffect } from "react";
 import {
   defaultReadAlongHighlightMain,
   defaultReadAlongHighlightSubpanel,
+  defaultReadAlongProsodyMain,
+  defaultReadAlongProsodySubpanel,
+  defaultReadAlongVoiceMain,
+  defaultReadAlongVoiceSubpanel,
+  defaultReadAlongVerbosityMain,
+  defaultReadAlongVerbositySubpanel,
   ThReadAlongActionKeys,
   ThReadAlongSettingsContainerKeys,
   ThSheetHeaderVariant
@@ -15,6 +21,9 @@ import settingsStyles from "../../../Settings/assets/styles/thorium-web.reader.s
 
 import { StatefulSheetWrapper } from "../../../Sheets/StatefulSheetWrapper";
 import { StatefulReadAlongHighlightGroupContainer } from "../../Settings/Highlight/StatefulReadAlongHighlightGroup";
+import { StatefulReadAlongProsodyGroupContainer } from "../../Settings/Prosody/StatefulReadAlongProsodyGroup";
+import { StatefulReadAlongVoiceGroupContainer } from "../../Settings/Voice/StatefulReadAlongVoiceGroup";
+import { StatefulReadAlongVerbosityGroupContainer } from "../../Settings/Verbosity/StatefulReadAlongVerbosityGroup";
 
 import { usePreferences } from "@/preferences/hooks/usePreferences";
 import { usePlugins } from "@/components/Plugins/PluginProvider";
@@ -37,7 +46,10 @@ export const StatefulReadAlongSettingsContainer = ({ triggerRef, placement = "to
   const docking = useDocking(ThReadAlongActionKeys.settings);
 
   const settingItems = preferences.readAlong.settings.order;
+  const voicePrefs = preferences.readAlong.settings.voice;
   const highlightPrefs = preferences.readAlong.settings.highlight;
+  const prosodyPrefs = preferences.readAlong.settings.prosody;
+  const verbosityPrefs = preferences.readAlong.settings.verbosity;
 
   const setOpen = useCallback((value: boolean) => {
     if (profile) {
@@ -49,19 +61,34 @@ export const StatefulReadAlongSettingsContainer = ({ triggerRef, placement = "to
     dispatch(setReadAlongSettingsContainer(ThReadAlongSettingsContainerKeys.initial));
   }, [dispatch]);
 
-  const isHighlightNested = useCallback((key: string) => {
-    const highlightSettings = [
+  const isGroupNested = useCallback((key: string) => {
+    const groupSettings = [
+      voicePrefs?.main || defaultReadAlongVoiceMain,
+      voicePrefs?.subPanel || defaultReadAlongVoiceSubpanel,
       highlightPrefs?.main || defaultReadAlongHighlightMain,
       highlightPrefs?.subPanel || defaultReadAlongHighlightSubpanel,
+      prosodyPrefs?.main || defaultReadAlongProsodyMain,
+      prosodyPrefs?.subPanel || defaultReadAlongProsodySubpanel,
+      verbosityPrefs?.main || defaultReadAlongVerbosityMain,
+      verbosityPrefs?.subPanel || defaultReadAlongVerbositySubpanel
     ].flat() as string[];
 
-    return highlightSettings.includes(key);
-  }, [highlightPrefs?.main, highlightPrefs?.subPanel]);
+    return groupSettings.includes(key);
+  }, [voicePrefs?.main, voicePrefs?.subPanel, highlightPrefs?.main, highlightPrefs?.subPanel, prosodyPrefs?.main, prosodyPrefs?.subPanel, verbosityPrefs?.main, verbosityPrefs?.subPanel]);
 
   const renderSettings = useCallback(() => {
     switch (contains) {
+      case ThReadAlongSettingsContainerKeys.voice:
+        return <StatefulReadAlongVoiceGroupContainer />;
+
       case ThReadAlongSettingsContainerKeys.highlight:
         return <StatefulReadAlongHighlightGroupContainer />;
+
+      case ThReadAlongSettingsContainerKeys.prosody:
+        return <StatefulReadAlongProsodyGroupContainer />;
+
+      case ThReadAlongSettingsContainerKeys.verbosity:
+        return <StatefulReadAlongVerbosityGroupContainer />;
 
       case ThReadAlongSettingsContainerKeys.initial:
       default:
@@ -69,7 +96,7 @@ export const StatefulReadAlongSettingsContainer = ({ triggerRef, placement = "to
           <>
             { settingItems.length > 0 && settingsComponentsMap
               ? settingItems
-                .filter((key) => !isHighlightNested(key))
+                .filter((key) => !isGroupNested(key))
                 .map((key) => {
                   const match = settingsComponentsMap[key];
                   if (!match) {
@@ -83,29 +110,47 @@ export const StatefulReadAlongSettingsContainer = ({ triggerRef, placement = "to
           </>
         );
     }
-  }, [settingsComponentsMap, contains, settingItems, isHighlightNested]);
+  }, [settingsComponentsMap, contains, settingItems, isGroupNested]);
 
   const getHeading = useCallback(() => {
     switch (contains) {
+      case ThReadAlongSettingsContainerKeys.voice:
+        return t("reader.playback.preferences.readAloud.voice.title");
+
       case ThReadAlongSettingsContainerKeys.highlight:
-        return t("_pendingThoriumLocales.reader.readAlong.preferences.highlight.title");
+        return t("reader.playback.preferences.readAloud.highlight.title");
+
+      case ThReadAlongSettingsContainerKeys.prosody:
+        return t("reader.playback.preferences.readAloud.prosody.title");
+
+      case ThReadAlongSettingsContainerKeys.verbosity:
+        return t("reader.playback.preferences.readAloud.verbosity.title");
 
       case ThReadAlongSettingsContainerKeys.initial:
       default:
-        return t("_pendingThoriumLocales.reader.readAlong.preferences.title");
+        return t("reader.playback.preferences.readAloud.title");
     }
   }, [contains, t]);
 
   const getHeaderVariant = useCallback(() => {
     switch (contains) {
+      case ThReadAlongSettingsContainerKeys.voice:
+        return voicePrefs?.header || ThSheetHeaderVariant.close;
+
       case ThReadAlongSettingsContainerKeys.highlight:
         return highlightPrefs?.header || ThSheetHeaderVariant.close;
+
+      case ThReadAlongSettingsContainerKeys.prosody:
+        return prosodyPrefs?.header || ThSheetHeaderVariant.close;
+
+      case ThReadAlongSettingsContainerKeys.verbosity:
+        return verbosityPrefs?.header || ThSheetHeaderVariant.close;
 
       case ThReadAlongSettingsContainerKeys.initial:
       default:
         return ThSheetHeaderVariant.close;
     }
-  }, [contains, highlightPrefs?.header]);
+  }, [contains, voicePrefs?.header, highlightPrefs?.header, prosodyPrefs?.header, verbosityPrefs?.header]);
 
   useEffect(() => {
     if (!isOpen) setInitial();
@@ -141,7 +186,8 @@ export const StatefulReadAlongSettingsContainer = ({ triggerRef, placement = "to
         docker: docking.getDocker(),
         resetFocus: contains,
         scrollTopOnFocus: true,
-        dismissEscapeKeyClose: contains !== ThReadAlongSettingsContainerKeys.initial
+        dismissEscapeKeyClose: contains !== ThReadAlongSettingsContainerKeys.initial,
+        uniformPanelHeight: true
       } }
     >
       { renderSettings() }

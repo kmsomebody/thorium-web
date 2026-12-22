@@ -17,13 +17,13 @@ import {
   ThDocumentTitleFormat,
   ThArrowVariant,
   ThNavigationAffordance,
-  lightReaderTheme,
-  darkReaderTheme,
-  paperReaderTheme,
-  sepiaReaderTheme,
-  contrast1ReaderTheme,
-  contrast2ReaderTheme,
-  contrast3ReaderTheme,
+  lightTheme,
+  darkTheme,
+  paperTheme,
+  sepiaTheme,
+  contrast1Theme,
+  contrast2Theme,
+  contrast3Theme,
   defaultSettingsAction,
   defaultFullscreenAction,
   defaultTocAction,
@@ -234,8 +234,8 @@ export const defaultPreferences: ThPreferences<DefaultKeys> = createPreferences<
       },
       constraints: {
         [ThSheetTypes.bottomSheet]: 600, // Max-width of all bottom sheets
-        [ThSheetTypes.popover]: 600, // Max-width of all popover sheets
-        [ThSheetTypes.modal]: 600, // Max-width of all modal sheets
+        [ThSheetTypes.popover]: { width: 600, height: null }, // Max-width and max-height of all popover sheets
+        [ThSheetTypes.modal]: { width: 600, height: null }, // Max-width and max-height of all modal sheets
         pagination: 1024, // Max-width of pagination component
         dropdown: 250 // Max-height of main UI dropdowns
       }
@@ -269,13 +269,13 @@ export const defaultPreferences: ThPreferences<DefaultKeys> = createPreferences<
         dark: ThThemeKeys.dark
       },
       keys: {
-        [ThThemeKeys.light]: lightReaderTheme,
-        [ThThemeKeys.dark]: darkReaderTheme,
-        [ThThemeKeys.paper]: paperReaderTheme,
-        [ThThemeKeys.sepia]: sepiaReaderTheme,
-        [ThThemeKeys.contrast1]: contrast1ReaderTheme,
-        [ThThemeKeys.contrast2]: contrast2ReaderTheme,
-        [ThThemeKeys.contrast3]: contrast3ReaderTheme
+        [ThThemeKeys.light]: lightTheme,
+        [ThThemeKeys.dark]: darkTheme,
+        [ThThemeKeys.paper]: paperTheme,
+        [ThThemeKeys.sepia]: sepiaTheme,
+        [ThThemeKeys.contrast1]: contrast1Theme,
+        [ThThemeKeys.contrast2]: contrast2Theme,
+        [ThThemeKeys.contrast3]: contrast3Theme
       }
     },
   },

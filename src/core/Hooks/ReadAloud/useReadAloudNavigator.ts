@@ -52,7 +52,7 @@ export interface ReadAloudNavigatorLoadProps {
   defaults?: IReadAloudDefaults;
   engine?: ReadiumSpeechPlaybackEngine;
   provider?: GuidedNavigationProvider;
-  detachable?: boolean;
+  keepAwake?: boolean;
 }
 
 export const useReadAloudNavigator = () => {
@@ -83,9 +83,9 @@ export const useReadAloudNavigator = () => {
         {
           engine: config.engine,
           provider: config.provider,
-          detachable: config.detachable,
           preferences: config.preferences || {},
-          defaults: config.defaults || {}
+          defaults: config.defaults || {},
+          keepAwake: config.keepAwake
         }
       );
     } catch (error) {
@@ -144,6 +144,14 @@ export const useReadAloudNavigator = () => {
     return navigatorInstance?.detachable ?? true;
   }, []);
 
+  const isDetached = useCallback((): boolean => {
+    return navigatorInstance?.detached ?? false;
+  }, []);
+
+  const reattach = useCallback((): boolean => {
+    return navigatorInstance?.reattach() ?? false;
+  }, []);
+
   const getVoices = useCallback(async (options?: ReadAloudVoicesOptions): Promise<ReadiumSpeechVoice[]> => {
     return await navigatorInstance?.getVoices(options).catch((error) => {
       warn(error);
@@ -151,16 +159,15 @@ export const useReadAloudNavigator = () => {
     }) ?? [];
   }, []);
 
-  const setVoice = useCallback((voice: ReadiumSpeechVoice | string) => {
-    try {
-      navigatorInstance?.setVoice(voice);
-    } catch (error) {
+  const getLanguages = useCallback(async (): Promise<string[]> => {
+    return await navigatorInstance?.getLanguages().catch((error) => {
       warn(error);
-    }
+      return [];
+    }) ?? [];
   }, []);
 
-  const getCurrentVoice = useCallback((): ReadiumSpeechVoice | null => {
-    return navigatorInstance?.getCurrentVoice() ?? null;
+  const getPublicationLanguages = useCallback((): string[] => {
+    return navigatorInstance?.getPublicationLanguages() ?? [];
   }, []);
 
   return {
@@ -175,9 +182,11 @@ export const useReadAloudNavigator = () => {
     previous,
     state,
     isDetachable,
+    isDetached,
+    reattach,
     getVoices,
-    setVoice,
-    getCurrentVoice,
+    getLanguages,
+    getPublicationLanguages,
     preferencesEditor: navigatorInstance?.preferencesEditor,
     getSetting,
     settings,

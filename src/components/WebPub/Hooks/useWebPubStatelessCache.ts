@@ -7,6 +7,8 @@ import { useWebPubSettingsCache, WebPubStatelessCache } from "@/core/Hooks/WebPu
 
 export interface WebPubReaderStatelessCache extends WebPubStatelessCache {
   isReadAlongActive: boolean;
+  isReadAlongPlaying: boolean;
+  isReadAlongDetached: boolean;
 }
 
 export const useWebPubStatelessCache = (
@@ -24,7 +26,9 @@ export const useWebPubStatelessCache = (
   textNormalization: boolean,
   wordSpacing: number | null,
   zoom: number,
-  isReadAlongActive: boolean
+  isReadAlongActive: boolean,
+  isReadAlongPlaying: boolean,
+  isReadAlongDetached: boolean
 ) => {
   const settingsCache = useWebPubSettingsCache(
     fontFamily,
@@ -45,12 +49,16 @@ export const useWebPubStatelessCache = (
 
   const cache = useRef<WebPubReaderStatelessCache>({
     settings: settingsCache.current.settings,
-    isReadAlongActive
+    isReadAlongActive,
+    isReadAlongPlaying,
+    isReadAlongDetached
   });
 
   // Update cache synchronously on every render to ensure fresh values
   cache.current.settings = settingsCache.current.settings;
   cache.current.isReadAlongActive = isReadAlongActive;
+  cache.current.isReadAlongPlaying = isReadAlongPlaying;
+  cache.current.isReadAlongDetached = isReadAlongDetached;
 
   return cache;
 };

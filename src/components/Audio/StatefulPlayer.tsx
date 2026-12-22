@@ -14,7 +14,7 @@ import { Locator, Publication } from "@readium/shared";
 import { ContextMenuEvent, SuspiciousActivityEvent } from "@readium/navigator-html-injectables";
 import { fromActionPeripheralType, fromDockingPeripheralType } from "@/helpers/peripherals";
 import { AudioMseLoaderFactory, AudioNavigatorListeners, KeyboardPeripheralEventData } from "@readium/navigator";
-import { PositionStorage } from "../Reader/StatefulReaderWrapper";
+import { PositionStorage, SettingsStorage } from "../Reader/StatefulReaderWrapper";
 import { ThAudioPlayerComponent } from "@/preferences/models";
 
 import { StatefulDockingWrapper } from "../Docking/StatefulDockingWrapper";
@@ -32,11 +32,12 @@ import { useAudioStatelessCache } from "./Hooks/useAudioStatelessCache";
 import { useI18n } from "@/i18n/useI18n";
 import { resolveAudioContentProtectionConfig } from "@/preferences/models/protection";
 import { usePositionStorage } from "@/hooks/usePositionStorage";
+import { useSettingsStorage } from "@/hooks/useSettingsStorage";
 import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
 import { useAudioPlayerInit } from "./Hooks/useAudioPlayerInit";
 import { useAudioKeyboardPeripherals } from "./Hooks/useAudioKeyboardPeripherals";
 import { useFocusedDockableKey } from "../Docking/hooks/useFocusedDockableKey";
-import { useSleepTimerCountdown } from "./actions/SleepTimer/hooks/useSleepTimerCountdown";
+import { useSleepTimerCountdown } from "../Playback/actions/SleepTimer/hooks/useSleepTimerCountdown";
 
 import { useAppSelector, useAppDispatch } from "@/lib/hooks";
 import {
@@ -72,6 +73,8 @@ export interface StatefulPlayerProps {
   localDataKey: string | null;
   plugins?: any[];
   positionStorage?: PositionStorage;
+  publicationKey?: string | null;
+  settingsStorage?: SettingsStorage;
   coverUrl?: string;
   containerRefSetter?: (el: Element | null) => void;
   mediaElementSetup?: (element: HTMLMediaElement) => void | Promise<void>;
@@ -83,12 +86,15 @@ export const StatefulPlayer = ({
   localDataKey,
   plugins,
   positionStorage,
+  publicationKey,
+  settingsStorage,
   coverUrl,
   containerRefSetter,
   mediaElementSetup,
   audioMseLoaderFactory
 }: StatefulPlayerProps) => {
   const [pluginsRegistered, setPluginsRegistered] = useState(false);
+  const isSettingsHydrated = useSettingsStorage(publicationKey ?? null, "audio", settingsStorage);
 
   useLayoutEffect(() => {
     if (plugins && plugins.length > 0) {
@@ -101,7 +107,7 @@ export const StatefulPlayer = ({
     setPluginsRegistered(true);
   }, [plugins]);
 
-  if (!pluginsRegistered) {
+  if (!pluginsRegistered || !isSettingsHydrated) {
     return null;
   }
 

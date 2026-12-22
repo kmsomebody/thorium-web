@@ -8,7 +8,10 @@ interface ThPluginContextType {
   settingsComponentsMap: Record<string, SettingComponent>;
   textSettingsComponentsMap: Record<string, SettingComponent>;
   spacingSettingsComponentsMap: Record<string, SettingComponent>;
+  readAlongVoiceSettingsComponentsMap: Record<string, SettingComponent>;
   readAlongHighlightSettingsComponentsMap: Record<string, SettingComponent>;
+  readAlongProsodySettingsComponentsMap: Record<string, SettingComponent>;
+  readAlongVerbositySettingsComponentsMap: Record<string, SettingComponent>;
   primaryAudioActionsMap: Record<string, ActionComponent>;
   readAlongActionsMap: Record<string, ActionComponent>;
   registerPlugin: typeof ThPluginRegistry.register;
@@ -20,7 +23,10 @@ const ThPluginContext = createContext<ThPluginContextType>({
   settingsComponentsMap: {} as Record<string, SettingComponent>,
   textSettingsComponentsMap: {} as Record<string, SettingComponent>,
   spacingSettingsComponentsMap: {} as Record<string, SettingComponent>,
+  readAlongVoiceSettingsComponentsMap: {} as Record<string, SettingComponent>,
   readAlongHighlightSettingsComponentsMap: {} as Record<string, SettingComponent>,
+  readAlongProsodySettingsComponentsMap: {} as Record<string, SettingComponent>,
+  readAlongVerbositySettingsComponentsMap: {} as Record<string, SettingComponent>,
   primaryAudioActionsMap: {} as Record<string, ActionComponent>,
   readAlongActionsMap: {} as Record<string, ActionComponent>,
   registerPlugin: ThPluginRegistry.register.bind(ThPluginRegistry),
@@ -35,7 +41,10 @@ export const ThPluginProvider = ({ children }: { children: React.ReactNode }) =>
     settingsComponentsMap: Record<string, SettingComponent>;
     textSettingsComponentsMap: Record<string, SettingComponent>;
     spacingSettingsComponentsMap: Record<string, SettingComponent>;
+    readAlongVoiceSettingsComponentsMap: Record<string, SettingComponent>;
     readAlongHighlightSettingsComponentsMap: Record<string, SettingComponent>;
+    readAlongProsodySettingsComponentsMap: Record<string, SettingComponent>;
+    readAlongVerbositySettingsComponentsMap: Record<string, SettingComponent>;
     primaryAudioActionsMap: Record<string, ActionComponent>;
     readAlongActionsMap: Record<string, ActionComponent>;
   }>(() => {
@@ -45,7 +54,10 @@ export const ThPluginProvider = ({ children }: { children: React.ReactNode }) =>
       ...maps,
       textSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "text"),
       spacingSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "spacing"),
-      readAlongHighlightSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongHighlight")
+      readAlongVoiceSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongVoice"),
+      readAlongHighlightSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongHighlight"),
+      readAlongProsodySettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongProsody"),
+      readAlongVerbositySettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongVerbosity")
     };
   });
 
@@ -70,7 +82,10 @@ export const ThPluginProvider = ({ children }: { children: React.ReactNode }) =>
         ...maps,
         textSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "text"),
         spacingSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "spacing"),
+        readAlongVoiceSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongVoice"),
         readAlongHighlightSettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongHighlight"),
+        readAlongProsodySettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongProsody"),
+        readAlongVerbositySettingsComponentsMap: getTypedSettingsComponents(maps.settingsComponentsMap, "readAlongVerbosity"),
       });
     };
         

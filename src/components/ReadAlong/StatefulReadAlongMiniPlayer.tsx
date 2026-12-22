@@ -1,94 +1,159 @@
 "use client";
 
+import { Ref, useMemo } from "react";
+
 import readAlongStyles from "./assets/styles/thorium-web.readAlong.module.css";
-import audioStyles from "../Audio/controls/assets/styles/thorium-web.audioPlayback.module.css";
 import readerSharedUI from "../assets/styles/thorium-web.button.module.css";
 
 import ExpandIcon from "./assets/icons/expand_less.svg";
+import ReadAlongIcon from "./assets/icons/text_to_speech.svg";
+
+import { ThActionEntry, ThActionsBar } from "@/core/Components/Actions/ThActionsBar";
+import { ThMiniPlayerTypes } from "@/preferences/models";
 
 import { StatefulActionIcon } from "../Actions/Triggers/StatefulActionIcon";
-import { ThMiniPlayer } from "@/core/Components/Audio/ThMiniPlayer";
-import { ThPlaybackControls } from "@/core/Components/Audio/ThPlaybackControls";
+import { StatefulCollapsibleActionsBar } from "../Actions/StatefulCollapsibleActionsBar";
+import { ThMiniPlayer } from "@/core/Components/Playback/ThMiniPlayer";
+import { ThPlaybackControls } from "@/core/Components/Playback/ThPlaybackControls";
 import { ThCloseButton } from "@/core/Components/Buttons/ThCloseButton";
-import { StatefulSkipBackwardButton } from "../Audio/controls/StatefulSkipBackwardButton";
-import { StatefulPlayPauseButton } from "../Audio/controls/StatefulPlayPauseButton";
-import { StatefulSkipForwardButton } from "../Audio/controls/StatefulSkipForwardButton";
-import { AudioActionPair } from "../Audio/actions/StatefulAudioMediaActions";
-
-import { ThMiniPlayerTypes } from "@/preferences/models";
+import { StatefulSkipBackwardButton } from "../Playback/controls/StatefulSkipBackwardButton";
+import { StatefulPlayPauseButton } from "../Playback/controls/StatefulPlayPauseButton";
+import { StatefulSkipForwardButton } from "../Playback/controls/StatefulSkipForwardButton";
 
 import { useNavigator } from "@/core/Navigator";
 import { usePreferences } from "@/preferences/hooks/usePreferences";
+import { useSharedPreferences } from "@/preferences/hooks/useSharedPreferences";
 import { usePlugins } from "@/components/Plugins/PluginProvider";
+import { useReadAlongLanguage } from "./Hooks/useReadAlongLanguage";
 import { useReadAlongState } from "./Hooks/useReadAlongState";
-import { useReadAlongPlacement } from "./Hooks/useReadAlongPlacement";
+import { useReadAlongMiniPlayerType } from "./Hooks/useReadAlongMiniPlayerType";
+import { usePlayPauseFocus } from "./Hooks/usePlayPauseFocus";
 import { useI18n } from "@/i18n/useI18n";
 
 import { useAppSelector } from "@/lib/hooks";
 
+import { proxyUrl } from "@/helpers/proxyUrl";
+
 import classNames from "classnames";
 
-export const StatefulReadAlongMiniPlayer = () => {
+export const StatefulReadAlongMiniPlayer = ({
+  ref,
+  playerActionsRef
+}: {
+  ref?: Ref<HTMLElement>;
+  playerActionsRef?: Ref<HTMLDivElement>;
+}) => {
   const { t } = useI18n();
   const { readAloud } = useNavigator();
   const progress = useAppSelector(state => state.publication.progress);
+  const coverUrl = useAppSelector(state => state.readAlongPlayer.metadata?.coverUrl);
+  const language = useReadAlongLanguage();
+  const scriptMode = useAppSelector(state => state.publication.scriptMode);
   const isLoading = useAppSelector(state => state.readAlongPlayer.status === "loading");
   const { setActive, setExpanded } = useReadAlongState();
-  const placement = useReadAlongPlacement();
+  const miniPlayerType = useReadAlongMiniPlayerType();
   const { preferences } = usePreferences();
+  const { theming } = useSharedPreferences();
   const { readAlongActionsMap } = usePlugins();
 
-  const displayOrder = preferences.readAlong.actions.miniPlayer.displayOrder;
+  const miniPlayerActions = preferences.readAlong.actions.miniPlayer;
+  const actionsKeys = preferences.readAlong.actions.keys;
+
+  // The metadata follows the publication's script, not its reading progression, so vertical CJK stays ltr
+  const metadataDir = scriptMode === "rtl" ? "rtl" : "ltr";
 
   const isDisabled = !readAloud || isLoading;
-  const isBottomBar = placement === ThMiniPlayerTypes.bottomBar;
+  const isControlsOnly = miniPlayerType === ThMiniPlayerTypes.controlsOnly;
+  const playPauseRef = usePlayPauseFocus(isDisabled);
+
+  const actionItems = useMemo(() => {
+    const actionsItems: ThActionEntry<string>[] = [];
+
+    miniPlayerActions.displayOrder.forEach((key) => {
+      const action = readAlongActionsMap[key];
+      if (action) {
+        actionsItems.push({ key, Trigger: action.Trigger, Target: action.Target });
+      } else {
+        console.warn(`Action key "${ key }" not found in the plugin registry while present in preferences.`);
+      }
+    });
+
+    return actionsItems;
+  }, [miniPlayerActions.displayOrder, readAlongActionsMap]);
 
   return (
     <ThMiniPlayer
-      className={ readAlongStyles.miniPlayer }
-      heading={ progress?.title || "" }
-      subheading={ progress?.progression?.currentChapter }
-      // The sheet's drag indicator expands it, and buttons would block dragging
-      onExpand={ isBottomBar ? () => setExpanded(true) : undefined }
-      expandLabel={ t("_pendingThoriumLocales.reader.readAlong.player.expand") }
+      ref={ ref }
+      className={ classNames(readAlongStyles.miniPlayer, isControlsOnly && readAlongStyles.miniPlayerControlsOnly) }
+      aria-label={ t("reader.actions.readAloud.compact") }
+      heading={ isControlsOnly ? undefined : progress?.title || "" }
+      subheading={ isControlsOnly ? undefined : progress?.progression?.currentChapter }
+      onExpand={ () => setExpanded(true) }
+      expandLabel={ t("reader.playback.actions.expandPlayer.descriptive") }
+      cover={ isControlsOnly ? undefined : coverUrl
+        ? <img className={ readAlongStyles.miniPlayerCover } src={ proxyUrl(coverUrl) } alt="" crossOrigin="anonymous" />
+        : <span className={ classNames(readAlongStyles.miniPlayerCover, readAlongStyles.miniPlayerCoverPlaceholder) }>
+            <ReadAlongIcon aria-hidden="true" focusable="false" />
+          </span>
+      }
+      playerActions={
+        <ThActionsBar
+          ref={ playerActionsRef }
+          className={ readAlongStyles.miniPlayerPlayerActionsBar }
+          aria-label={ t("reader.readAlong.player.actions") }
+        >
+          <StatefulActionIcon
+            aria-label={ t("reader.playback.actions.expandPlayer.descriptive") }
+            tooltipLabel={ t("reader.playback.actions.expandPlayer.descriptive") }
+            placement="top"
+            onPress={ () => setExpanded(true) }
+          >
+            <ExpandIcon aria-hidden="true" focusable="false" />
+          </StatefulActionIcon>
+          <ThCloseButton
+            className={ readerSharedUI.closeButton }
+            aria-label={ t("reader.actions.stopReadAloud.compact") }
+            onPress={ () => setActive(false) }
+            compounds={ {
+              tooltipTrigger: {
+                delay: theming.icon.tooltipDelay,
+                closeDelay: theming.icon.tooltipDelay
+              },
+              tooltip: {
+                className: readerSharedUI.tooltip,
+                placement: "top"
+              },
+              label: t("reader.actions.stopReadAloud.compact")
+            } }
+          />
+        </ThActionsBar>
+      }
       controls={
         <ThPlaybackControls
-          className={ audioStyles.audioControls }
+          className={ readAlongStyles.miniPlayerPlaybackControls }
           aria-label={ t("audio.player.controls") }
-          skipBackward={ <StatefulSkipBackwardButton isDisabled={ isDisabled } /> }
-          playPause={ <StatefulPlayPauseButton isDisabled={ isDisabled } /> }
-          skipForward={ <StatefulSkipForwardButton isDisabled={ isDisabled } /> }
+          skipBackward={ <StatefulSkipBackwardButton className={ readAlongStyles.skipBackwardButton } isDisabled={ isDisabled } /> }
+          playPause={ <StatefulPlayPauseButton ref={ playPauseRef } className={ readAlongStyles.playPauseButton } isDisabled={ isDisabled } /> }
+          skipForward={ <StatefulSkipForwardButton className={ readAlongStyles.skipForwardButton } isDisabled={ isDisabled } /> }
         />
       }
       actions={
-        <>
-          { displayOrder.map(key => {
-            const action = readAlongActionsMap[key];
-            if (!action) return null;
-            return <AudioActionPair key={ key } action={ action } />;
-          }) }
-          { isBottomBar &&
-            <StatefulActionIcon
-              aria-label={ t("_pendingThoriumLocales.reader.readAlong.player.expand") }
-              tooltipLabel={ t("_pendingThoriumLocales.reader.readAlong.player.expand") }
-              placement="top"
-              onPress={ () => setExpanded(true) }
-            >
-              <ExpandIcon aria-hidden="true" focusable="false" />
-            </StatefulActionIcon>
-          }
-          <ThCloseButton
-            className={ readerSharedUI.closeButton }
-            aria-label={ t("_pendingThoriumLocales.reader.readAlong.close") }
-            onPress={ () => setActive(false) }
-          />
-        </>
+        <StatefulCollapsibleActionsBar
+          id="readAlong-miniPlayer-overflowMenu"
+          className={ readAlongStyles.miniPlayerActionsBar }
+          items={ actionItems }
+          prefs={ { ...miniPlayerActions, keys: actionsKeys } }
+          targetPlacement="top"
+          aria-label={ t("reader.readAlong.player.mediaActions") }
+        />
       }
       compounds={ {
-        metadata: { className: readAlongStyles.miniPlayerMetadata },
-        expandButton: { className: classNames(readAlongStyles.miniPlayerMetadata, readAlongStyles.miniPlayerExpandButton) },
+        metadata: { className: readAlongStyles.miniPlayerMetadata, dir: metadataDir, lang: language },
+        expandButton: { className: classNames(readAlongStyles.miniPlayerMetadata, readAlongStyles.miniPlayerExpandButton), dir: metadataDir, lang: language },
+        text: { className: readAlongStyles.miniPlayerText },
         heading: { className: readAlongStyles.miniPlayerHeading },
         subheading: { className: readAlongStyles.miniPlayerSubheading },
+        playerActions: { className: readAlongStyles.miniPlayerPlayerActions },
         controls: { className: readAlongStyles.miniPlayerControls },
         actions: { className: readAlongStyles.miniPlayerActions }
       } }

@@ -10,14 +10,15 @@ import { StatefulTocTrigger } from "../../Actions/Toc/StatefulTocTrigger";
 import { StatefulTocContainer } from "../../Actions/Toc/StatefulTocContainer";
 import { StatefulReadAlongTrigger } from "../../ReadAlong/StatefulReadAlongTrigger";
 import { StatefulReadAlongContainer } from "../../ReadAlong/StatefulReadAlongContainer";
-import { StatefulAudioVolumeTrigger } from "../../Audio/actions/Volume/StatefulAudioVolumeTrigger";
-import { StatefulAudioVolumeContainer } from "../../Audio/actions/Volume/StatefulAudioVolumeContainer";
-import { StatefulAudioPlaybackRateTrigger } from "../../Audio/actions/PlaybackRate/StatefulAudioPlaybackRateTrigger";
-import { StatefulAudioPlaybackRateContainer } from "../../Audio/actions/PlaybackRate/StatefulAudioPlaybackRateContainer";
-import { StatefulAudioSleepTimerTrigger } from "../../Audio/actions/SleepTimer/StatefulAudioSleepTimerTrigger";
-import { StatefulAudioSleepTimerContainer } from "../../Audio/actions/SleepTimer/StatefulAudioSleepTimerContainer";
+import { StatefulReadAlongVolumeTrigger } from "../../ReadAlong/actions/Volume/StatefulReadAlongVolumeTrigger";
+import { StatefulReadAlongVolumeContainer } from "../../ReadAlong/actions/Volume/StatefulReadAlongVolumeContainer";
+import { StatefulReadAlongRateTrigger } from "../../ReadAlong/actions/Rate/StatefulReadAlongRateTrigger";
+import { StatefulReadAlongRateContainer } from "../../ReadAlong/actions/Rate/StatefulReadAlongRateContainer";
+import { StatefulReadAlongSleepTimerTrigger } from "../../ReadAlong/actions/SleepTimer/StatefulReadAlongSleepTimerTrigger";
+import { StatefulReadAlongSleepTimerContainer } from "../../ReadAlong/actions/SleepTimer/StatefulReadAlongSleepTimerContainer";
 import { StatefulReadAlongSettingsTrigger } from "../../ReadAlong/actions/Settings/StatefulReadAlongSettingsTrigger";
 import { StatefulReadAlongSettingsContainer } from "../../ReadAlong/actions/Settings/StatefulReadAlongSettingsContainer";
+import { StatefulReadAlongReattachTrigger } from "../../ReadAlong/actions/Reattach/StatefulReadAlongReattachTrigger";
 
 import { StatefulColumns } from "../../Epub/Settings/StatefulColumns";
 import { StatefulDivinaQuality } from "../../Divina/Settings/StatefulDivinaQuality";
@@ -42,19 +43,30 @@ import { StatefulNoRuby } from "../../Settings/Text/StatefulNoRuby";
 import { StatefulTheme } from "../../Settings/StatefulTheme";
 import { StatefulWordSpacing } from "../../Settings/Spacing/StatefulWordSpacing";
 import { StatefulZoom } from "../../Settings/StatefulZoom";
-import { StatefulReadAlongVoice } from "../../ReadAlong/Settings/StatefulReadAlongVoice";
-import { StatefulReadAlongRate } from "../../ReadAlong/Settings/StatefulReadAlongRate";
-import { StatefulReadAlongPitch } from "../../ReadAlong/Settings/StatefulReadAlongPitch";
-import { StatefulReadAlongVolume } from "../../ReadAlong/Settings/StatefulReadAlongVolume";
-import { StatefulReadAlongPauseDuration } from "../../ReadAlong/Settings/StatefulReadAlongPauseDuration";
+import { StatefulReadAlongVoice } from "../../ReadAlong/Settings/Voice/StatefulReadAlongVoice";
+import { StatefulReadAlongVoiceGroup } from "../../ReadAlong/Settings/Voice/StatefulReadAlongVoiceGroup";
+import { StatefulReadAlongRate } from "../../ReadAlong/Settings/Prosody/StatefulReadAlongRate";
+import { StatefulReadAlongPitch } from "../../ReadAlong/Settings/Voice/StatefulReadAlongPitch";
+import { StatefulReadAlongVolume } from "../../ReadAlong/Settings/Voice/StatefulReadAlongVolume";
+import { StatefulReadAlongPauseDuration } from "../../ReadAlong/Settings/Prosody/StatefulReadAlongPauseDuration";
 import { StatefulReadAlongUtteranceStyle } from "../../ReadAlong/Settings/Highlight/StatefulReadAlongUtteranceStyle";
 import { StatefulReadAlongWordStyle } from "../../ReadAlong/Settings/Highlight/StatefulReadAlongWordStyle";
+import { StatefulReadAlongKeepCentered } from "../../ReadAlong/Settings/Highlight/StatefulReadAlongKeepCentered";
 import { StatefulReadAlongHighlightGroup } from "../../ReadAlong/Settings/Highlight/StatefulReadAlongHighlightGroup";
 import { StatefulReadAlongHighlightPresets } from "../../ReadAlong/Settings/Highlight/StatefulReadAlongHighlightPresets";
-import { StatefulReadAlongAutoPause } from "../../ReadAlong/Settings/StatefulReadAlongAutoPause";
-import { StatefulReadAlongVerbosity } from "../../ReadAlong/Settings/StatefulReadAlongVerbosity";
-import { StatefulReadAlongLanguage } from "../../ReadAlong/Settings/StatefulReadAlongLanguage";
-import { StatefulReadAlongInlineContextualization } from "../../ReadAlong/Settings/StatefulReadAlongInlineContextualization";
+import { StatefulReadAlongAutoPause } from "../../ReadAlong/Settings/Prosody/StatefulReadAlongAutoPause";
+import { StatefulReadAlongProsodyGroup } from "../../ReadAlong/Settings/Prosody/StatefulReadAlongProsodyGroup";
+import { StatefulReadAlongProsodyPresets } from "../../ReadAlong/Settings/Prosody/StatefulReadAlongProsodyPresets";
+import { StatefulReadAlongVerbosity } from "../../ReadAlong/Settings/Verbosity/StatefulReadAlongVerbosity";
+import { StatefulReadAlongVerbosityGroup } from "../../ReadAlong/Settings/Verbosity/StatefulReadAlongVerbosityGroup";
+import { StatefulReadAlongAdditionalVoices } from "../../ReadAlong/Settings/Voice/StatefulReadAlongAdditionalVoices";
+import { StatefulReadAlongLanguage } from "../../ReadAlong/Settings/Voice/StatefulReadAlongLanguage";
+import { StatefulReadAlongLanguageOverride } from "../../ReadAlong/Settings/Voice/StatefulReadAlongLanguageOverride";
+import { StatefulReadAlongNotes } from "../../ReadAlong/Settings/Verbosity/StatefulReadAlongNotes";
+import { StatefulReadAlongPageBreaks } from "../../ReadAlong/Settings/Verbosity/StatefulReadAlongPageBreaks";
+import { StatefulReadAlongAbbreviations } from "../../ReadAlong/Settings/Verbosity/StatefulReadAlongAbbreviations";
+import { StatefulReadAlongBibliography } from "../../ReadAlong/Settings/Verbosity/StatefulReadAlongBibliography";
+import { StatefulReadAlongGlossary } from "../../ReadAlong/Settings/Verbosity/StatefulReadAlongGlossary";
 
 export const createDefaultPlugin = (): ThPlugin => {
   return {
@@ -86,20 +98,23 @@ export const createDefaultPlugin = (): ThPlugin => {
       },
       readAlongActions: {
         [ThReadAlongActionKeys.volume]: {
-          Trigger: StatefulAudioVolumeTrigger,
-          Target: StatefulAudioVolumeContainer
+          Trigger: StatefulReadAlongVolumeTrigger,
+          Target: StatefulReadAlongVolumeContainer
         },
         [ThReadAlongActionKeys.rate]: {
-          Trigger: StatefulAudioPlaybackRateTrigger,
-          Target: StatefulAudioPlaybackRateContainer
+          Trigger: StatefulReadAlongRateTrigger,
+          Target: StatefulReadAlongRateContainer
         },
         [ThReadAlongActionKeys.sleepTimer]: {
-          Trigger: StatefulAudioSleepTimerTrigger,
-          Target: StatefulAudioSleepTimerContainer
+          Trigger: StatefulReadAlongSleepTimerTrigger,
+          Target: StatefulReadAlongSleepTimerContainer
         },
         [ThReadAlongActionKeys.settings]: {
           Trigger: StatefulReadAlongSettingsTrigger,
           Target: StatefulReadAlongSettingsContainer
+        },
+        [ThReadAlongActionKeys.reattach]: {
+          Trigger: StatefulReadAlongReattachTrigger
         }
       },
       settings: {
@@ -186,20 +201,28 @@ export const createDefaultPlugin = (): ThPlugin => {
         [ThSettingsKeys.zoom]: {
           Comp: StatefulZoom
         },
+        [ThReadAlongKeys.voiceGroup]: {
+          Comp: StatefulReadAlongVoiceGroup
+        },
         [ThReadAlongKeys.voice]: {
-          Comp: StatefulReadAlongVoice
+          Comp: StatefulReadAlongVoice,
+          type: "readAlongVoice"
         },
         [ThReadAlongKeys.rate]: {
-          Comp: StatefulReadAlongRate
+          Comp: StatefulReadAlongRate,
+          type: "readAlongProsody"
         },
         [ThReadAlongKeys.pitch]: {
-          Comp: StatefulReadAlongPitch
+          Comp: StatefulReadAlongPitch,
+          type: "readAlongVoice"
         },
         [ThReadAlongKeys.volume]: {
-          Comp: StatefulReadAlongVolume
+          Comp: StatefulReadAlongVolume,
+          type: "readAlongVoice"
         },
         [ThReadAlongKeys.pauseDuration]: {
-          Comp: StatefulReadAlongPauseDuration
+          Comp: StatefulReadAlongPauseDuration,
+          type: "readAlongProsody"
         },
         [ThReadAlongKeys.highlightGroup]: {
           Comp: StatefulReadAlongHighlightGroup
@@ -216,17 +239,59 @@ export const createDefaultPlugin = (): ThPlugin => {
           Comp: StatefulReadAlongWordStyle,
           type: "readAlongHighlight"
         },
+        [ThReadAlongKeys.keepCentered]: {
+          Comp: StatefulReadAlongKeepCentered,
+          type: "readAlongHighlight"
+        },
         [ThReadAlongKeys.autoPause]: {
-          Comp: StatefulReadAlongAutoPause
+          Comp: StatefulReadAlongAutoPause,
+          type: "readAlongProsody"
+        },
+        [ThReadAlongKeys.prosodyGroup]: {
+          Comp: StatefulReadAlongProsodyGroup
+        },
+        [ThReadAlongKeys.prosodyPresets]: {
+          Comp: StatefulReadAlongProsodyPresets,
+          type: "readAlongProsody"
+        },
+        [ThReadAlongKeys.verbosityGroup]: {
+          Comp: StatefulReadAlongVerbosityGroup
         },
         [ThReadAlongKeys.verbosity]: {
-          Comp: StatefulReadAlongVerbosity
+          Comp: StatefulReadAlongVerbosity,
+          type: "readAlongVerbosity"
         },
         [ThReadAlongKeys.language]: {
-          Comp: StatefulReadAlongLanguage
+          Comp: StatefulReadAlongLanguage,
+          type: "readAlongVoice"
         },
-        [ThReadAlongKeys.inlineContextualization]: {
-          Comp: StatefulReadAlongInlineContextualization
+        [ThReadAlongKeys.languageOverride]: {
+          Comp: StatefulReadAlongLanguageOverride,
+          type: "readAlongVoice"
+        },
+        [ThReadAlongKeys.additionalVoices]: {
+          Comp: StatefulReadAlongAdditionalVoices,
+          type: "readAlongVoice"
+        },
+        [ThReadAlongKeys.notes]: {
+          Comp: StatefulReadAlongNotes,
+          type: "readAlongVerbosity"
+        },
+        [ThReadAlongKeys.pageBreaks]: {
+          Comp: StatefulReadAlongPageBreaks,
+          type: "readAlongVerbosity"
+        },
+        [ThReadAlongKeys.abbreviations]: {
+          Comp: StatefulReadAlongAbbreviations,
+          type: "readAlongVerbosity"
+        },
+        [ThReadAlongKeys.bibliography]: {
+          Comp: StatefulReadAlongBibliography,
+          type: "readAlongVerbosity"
+        },
+        [ThReadAlongKeys.glossary]: {
+          Comp: StatefulReadAlongGlossary,
+          type: "readAlongVerbosity"
         }
       }
     }

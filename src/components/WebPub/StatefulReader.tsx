@@ -12,7 +12,8 @@ import {
   ThSpacingSettingsKeys,
   ThSettingsKeys,
   ThDockingKeys,
-  ThActionsKeys
+  ThActionsKeys,
+  ThReadAlongActionKeys
 } from "@/preferences/models";
 
 import { ThPluginRegistry } from "../Plugins/PluginRegistry";
@@ -26,7 +27,7 @@ import {
   FrameClickEvent,
   SuspiciousActivityEvent,
 } from "@readium/navigator-html-injectables";
-import { WebPubNavigatorListeners } from "@readium/navigator";
+import { VisualNavigatorViewport, WebPubNavigatorListeners } from "@readium/navigator";
 import {
   Locator,
   Publication,
@@ -39,7 +40,6 @@ import { StatefulReaderFooter } from "../StatefulReaderFooter";
 import { PositionStorage, ReadAlongConfig } from "../Reader/StatefulReaderWrapper";
 
 import { usePreferences } from "@/preferences/hooks/usePreferences";
-import { useReadAlongPreferences } from "@/preferences/hooks/useReadAlongPreferences";
 import { useSettingsComponentStatus } from "@/components/Settings/hooks/useSettingsComponentStatus";
 import { useWebPubNavigator } from "@/core/Hooks/WebPub";
 import { useReadAloudNavigator } from "@/core/Hooks/ReadAloud";
@@ -54,6 +54,7 @@ import { useTimelineAdjacency } from "@/core/Hooks/useTimelineAdjacency";
 import { useTocEntryTracking } from "@/components/Actions/Toc/useTocEntryTracking";
 import { useTocTreeBuilder } from "@/core/Hooks/useTocTreeBuilder";
 import { usePositionStorage } from "@/hooks/usePositionStorage";
+import { useSettingsStorage } from "@/hooks/useSettingsStorage";
 import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
 import { resolveDocumentTitle } from "@/helpers/resolveDocumentTitle";
 import { useSpacingPresets } from "../Settings/Spacing/hooks/useSpacingPresets";
@@ -65,6 +66,7 @@ import { useAppSelector, useAppDispatch } from "@/lib/hooks";
 import { 
   setLoading,
   setHovering, 
+  setImmersive,
   toggleImmersive, 
   setFullscreen,
 } from "@/lib/readerReducer";
@@ -79,17 +81,20 @@ import classNames from "classnames";
 import { createDefaultPlugin } from "../Plugins/helpers/createDefaultPlugin";
 import { getReaderClassNames } from "../Helpers/getReaderClassNames";
 import { resolveContentProtectionConfig } from "@/preferences/models/protection";
-import { NavPeripheralType, fromActionPeripheralType, fromDockingPeripheralType } from "@/helpers/peripherals";
+import { NavPeripheralType, PlaybackPeripheralType, fromActionPeripheralType, fromDockingPeripheralType } from "@/helpers/peripherals";
 
 export const ExperimentalWebPubStatefulReader = ({
   publication,
   localDataKey,
   plugins,
   positionStorage,
+  publicationKey,
+  settingsStorage,
   readAlong,
   containerRefSetter
 }: StatefulReaderProps) => {
   const [pluginsRegistered, setPluginsRegistered] = useState(false);
+  const isSettingsHydrated = useSettingsStorage(publicationKey ?? null, "webPub", settingsStorage);
 
   useLayoutEffect(() => {
     if (plugins && plugins.length > 0) {
@@ -102,7 +107,7 @@ export const ExperimentalWebPubStatefulReader = ({
     setPluginsRegistered(true);
   }, [plugins]);
 
-  if (!pluginsRegistered) {
+  if (!pluginsRegistered || !isSettingsHydrated) {
     return null;
   }
 
@@ -148,6 +153,8 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
   const isImmersive = useAppSelector(state => state.reader.isImmersive);
   const isHovering = useAppSelector(state => state.reader.isHovering);
   const isReadAlongActive = useAppSelector(state => state.readAlongPlayer.isActive);
+  const isReadAlongPlaying = useAppSelector(state => state.readAlongPlayer.status === "playing");
+  const isReadAlongDetached = useAppSelector(state => state.readAlongPlayer.isDetached);
   const breakpoint = useAppSelector(state => state.theming.breakpoint);
   const containerBreakpoint = useAppSelector(state => state.theming.containerBreakpoint);
 
@@ -166,7 +173,9 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
     textNormalization,
     wordSpacing,
     zoom,
-    isReadAlongActive
+    isReadAlongActive,
+    isReadAlongPlaying,
+    isReadAlongDetached
   );
 
   const layoutUI = preferences.theming.layout.ui?.webPub || ThLayoutUI.stacked;
@@ -185,8 +194,21 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
 
   const webPubNavigator = useWebPubNavigator();
   const readAloudNavigator = useReadAloudNavigator();
-  const { readFromPointer } = readAloudNavigator;
-  const readAlongPreferences = useReadAlongPreferences();
+  const { readFromPointer, play: playReadAlong, pause: pauseReadAlong, reattach } = readAloudNavigator;
+
+  const toggleReadAlongPlayback = useCallback(() => {
+    if (cache.current.isReadAlongPlaying) {
+      pauseReadAlong();
+    } else {
+      playReadAlong();
+      dispatch(setImmersive(true));
+    }
+  }, [cache, playReadAlong, pauseReadAlong, dispatch]);
+
+  const reattachReadAlong = useCallback(() => {
+    if (cache.current.isReadAlongDetached) reattach();
+  }, [cache, reattach]);
+
   const {
     currentPositions,
     canGoBackward,
@@ -227,11 +249,12 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
 
   // While read along is active, a press on content reads from there, other presses are handled as usual.
   const handlePointer = useCallback((event: FrameClickEvent, fallback: (event: FrameClickEvent) => void) => {
-    if (!readAlongPreferences.readFromPointer || !cache.current.isReadAlongActive) return fallback(event);
+    if (!cache.current.isReadAlongActive) return fallback(event);
     readFromPointer(event).then((handled) => {
-      if (!handled) fallback(event);
+      if (!handled) return fallback(event);
+      dispatch(setImmersive(true));
     });
-  }, [readAlongPreferences.readFromPointer, cache, readFromPointer]);
+  }, [cache, readFromPointer, dispatch]);
 
   const listeners: WebPubNavigatorListeners = useMemo(() => ({
     frameLoaded: async function (_wnd: Window): Promise<void> {},
@@ -288,6 +311,7 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
       }
       return false;
     },
+    viewportChanged: function (_viewport: VisualNavigatorViewport): void {},
     textSelected: function (_selection: BasicTextSelection): void {},
     contentProtection: function (_type: string, _data: SuspiciousActivityEvent): void {},
     contextMenu: function (_data: ContextMenuEvent): void {},
@@ -295,6 +319,7 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
       switch (data.type) {
         case NavPeripheralType.zoomIn:  zoomIn();  break;
         case NavPeripheralType.zoomOut: zoomOut(); break;
+        case PlaybackPeripheralType.playPause: toggleReadAlongPlayback(); break;
         default: {
           const actionKey = fromActionPeripheralType(data.type);
 
@@ -306,6 +331,12 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
           // Starts or stops read along like its trigger, rather than expanding the player
           if (actionKey === ThActionsKeys.readAlong) {
             toggleReadAlong();
+            return;
+          }
+
+          // Has no container to open, unlike the other read along actions
+          if (actionKey === ThReadAlongActionKeys.reattach) {
+            reattachReadAlong();
             return;
           }
 
@@ -325,7 +356,7 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
         }
       }
     },
-  }), [setLocalData, canGoBackward, canGoForward, dispatch, handlePointer, toggleIsImmersive, zoomIn, zoomOut, profile, handleFullscreen, toggleReadAlong, getFocusedDockableKey, updateAdjacentItems, clearAdjacentItems, updateCurrentTocEntry, clearCurrentTocEntry]);
+  }), [setLocalData, canGoBackward, canGoForward, dispatch, handlePointer, toggleIsImmersive, zoomIn, zoomOut, profile, handleFullscreen, toggleReadAlong, toggleReadAlongPlayback, reattachReadAlong, getFocusedDockableKey, updateAdjacentItems, clearAdjacentItems, updateCurrentTocEntry, clearCurrentTocEntry]);
 
   // getLocalData() returns a plain JSON.parse()'d object on cold load (not yet a real
   // Locator instance) — the navigator calls Timeline.locate() on this at startup, which

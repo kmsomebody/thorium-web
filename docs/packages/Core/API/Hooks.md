@@ -280,6 +280,8 @@ interface ReadAloudNavigatorLoadProps {
   preferences?: IReadAloudPreferences;
   defaults?: IReadAloudDefaults;
   engine?: ReadiumSpeechPlaybackEngine;
+  provider?: GuidedNavigationProvider;
+  keepAwake?: boolean; // Keeps the screen awake while playing, true by default
 }
 
 function useReadAloudNavigator(): {
@@ -292,9 +294,11 @@ function useReadAloudNavigator(): {
   next: () => Promise<boolean>;
   previous: () => Promise<boolean>;
   state: () => ReadAloudState;
+  isDetached: () => boolean;
+  reattach: () => boolean;
   getVoices: (options?: ReadAloudVoicesOptions) => Promise<ReadiumSpeechVoice[]>;
-  setVoice: (voice: ReadiumSpeechVoice | string) => void;
-  getCurrentVoice: () => ReadiumSpeechVoice | null;
+  getLanguages: () => Promise<string[]>;
+  getPublicationLanguages: () => string[];
   preferencesEditor: ReadAloudPreferencesEditor | undefined;
   getSetting: <K extends keyof ReadAloudSettings>(settingKey: K) => ReadAloudSettings[K] | undefined;
   settings: () => Readonly<ReadAloudSettings> | undefined;
@@ -306,8 +310,52 @@ function useReadAloudNavigator(): {
 - A single instance shared by every caller; `isLoaded` re-renders components when it is loaded or destroyed
 - Loading destroys the previous instance first, and a load superseded by another one is dropped
 - Playback by utterance: `next` and `previous` move to the adjacent utterance, there is no time-based seeking
-- Voices filtered and sorted by the toolkit (`getVoices({ languages })`); the voice is set with `setVoice`, not as a preference
+- `isDetached` tells whether the reader moved away from the spoken text; `reattach` goes back to it and follows it again without changing playback, and returns `false` when nothing is being read
+- Voices filtered and sorted by the toolkit (`getVoices({ languages })`); the voice is set with the `voice` preference, and `getSetting("voice")` falls back to the navigator’s own voice when it is unset
+- The publication’s languages as voices are loaded for them, the language override in place of the declared one (`getPublicationLanguages()`)
 - Errors are logged with `console.warn` instead of thrown
+
+## Read Aloud Settings Cache Hook
+
+Provides a stateless cache for read aloud settings, mapping React state to mutable refs. Values never go stale and do not trigger navigator re-initialization.
+
+```typescript
+interface ReadAloudSettingsObject {
+  format: ReadAloudSettings["format"] | null;
+  interruptions: ReadAloudSettings["interruptions"] | null;
+  keepCentered: boolean | null;
+  verbosity: ReadAloudSettings["verbosity"] | null;
+  language: ReadAloudSettings["language"] | null;
+  segmentation: ReadAloudSettings["segmentation"] | null;
+  pauseDuration: number | null;
+  autoPause: ReadAloudSettings["autoPause"] | null;
+  rate: number | null;
+  pitch: number | null;
+  volume: number | null;
+  utteranceStyle: ReadAloudSettings["utteranceStyle"] | null;
+  wordStyle: ReadAloudSettings["wordStyle"] | null;
+  voice: ReadAloudSettings["voice"] | null;
+  languageOverride: string | null;
+}
+
+function useReadAloudSettingsCache(
+  format: ReadAloudSettings["format"] | null,
+  interruptions: ReadAloudSettings["interruptions"] | null,
+  keepCentered: boolean | null,
+  verbosity: ReadAloudSettings["verbosity"] | null,
+  language: ReadAloudSettings["language"] | null,
+  segmentation: ReadAloudSettings["segmentation"] | null,
+  pauseDuration: number | null,
+  autoPause: ReadAloudSettings["autoPause"] | null,
+  rate: number | null,
+  pitch: number | null,
+  volume: number | null,
+  utteranceStyle: ReadAloudSettings["utteranceStyle"] | null,
+  wordStyle: ReadAloudSettings["wordStyle"] | null,
+  voice: ReadAloudSettings["voice"] | null,
+  languageOverride: string | null
+): React.MutableRefObject<{ settings: ReadAloudSettingsObject }>
+```
 
 ## Navigator Context
 
@@ -362,6 +410,8 @@ function useBreakpoints(
   onChange?: (breakpoint: ThBreakpoints | null) => void
 ): ThBreakpointsObject
 ```
+
+Media queries are evaluated after mount, so `current` is `null` until one matches, and `onChange` is only called once a breakpoint is known. A breakpoint restored from a persisted store is therefore not overwritten with `null` on load.
 
 ## Accessibility Hooks
 
@@ -521,7 +571,7 @@ function useLocalStorage(
 
 ### usePrevious
 
-Stores and returns the previous value of a variable.
+Returns the value a variable had before its last change, or `null` until it first changes.
 
 ```typescript
 function usePrevious<T>(
@@ -531,8 +581,11 @@ function usePrevious<T>(
 
 **Features:**
 - Generic type support
-- Ref-based storage for performance
-- Updates only after render
+- Changes only when `value` changes, so unrelated re-renders don’t affect it and it is safe as an effect dependency
+- `previous !== value` stays true until the next change
+
+> [!IMPORTANT]
+> `value` must keep its identity across renders: pass a primitive or a memoized value. A new object on every render counts as a change on every render.
 
 ### usePublicationProgress
 
