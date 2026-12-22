@@ -1,9 +1,11 @@
 "use client";
 
-import { Link, LinkProps, Tooltip, TooltipProps, TooltipTrigger } from "react-aria-components";
+import { Link, LinkProps, TooltipProps, TooltipTrigger } from "react-aria-components";
 import { WithRef } from "../customTypes";
 import { TooltipTriggerProps } from "react-aria";
 import { useSharedPreferences } from "@/preferences";
+
+import { ThTooltip } from "../Tooltips/ThTooltip";
 
 export interface ThLinkProps extends LinkProps {
   ref?: React.ForwardedRef<HTMLAnchorElement>;
@@ -49,7 +51,7 @@ export const ThLink = ({
         >
           { children }
         </Link>
-        <Tooltip
+        <ThTooltip
           arrowBoundaryOffset={ 0 }
           { ...compounds.tooltip }
           className={(state) => {
@@ -60,7 +62,7 @@ export const ThLink = ({
           }}
         >
           { compounds.label }
-        </Tooltip>
+        </ThTooltip>
       </TooltipTrigger>
     );
   } else {

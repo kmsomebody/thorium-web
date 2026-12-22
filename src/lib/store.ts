@@ -13,6 +13,8 @@ import webPubSettingsReducer, { WebPubSettingsReducerState } from "./webPubSetti
 import divinaSettingsReducer, { DivinaSettingsReducerState } from "./divinaSettingsReducer";
 import audioSettingsReducer, { AudioSettingsState } from "./audioSettingsReducer";
 import playerReducer, { PlayerReducerState } from "./playerReducer";
+import readAlongPlayerReducer, { ReadAlongPlayerReducerState } from "./readAlongPlayerReducer";
+import readAlongSettingsReducer, { ReadAlongSettingsReducerState } from "./readAlongSettingsReducer";
 
 import debounce from "debounce";
 
@@ -34,6 +36,8 @@ export type RootState = {
   divinaSettings: DivinaSettingsReducerState;
   audioSettings: AudioSettingsState;
   player: PlayerReducerState;
+  readAlongPlayer: ReadAlongPlayerReducerState;
+  readAlongSettings: ReadAlongSettingsReducerState;
   [key: string]: any; // For external reducers
 };
 
@@ -56,11 +60,16 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
  * persisted side is missing fall back to the default. When the two disagree on
  * shape — an object where a primitive is expected, or a swapped array — the
  * default wins, since that kind of change needs an explicit migration rather
- * than a silent merge.
+ * than a silent merge. A `null` default declares no shape, so the persisted
+ * value is kept.
  */
 const mergeWithDefaults = (defaults: unknown, persisted: unknown): unknown => {
   if (persisted === undefined) {
     return defaults;
+  }
+
+  if (defaults === null) {
+    return persisted;
   }
 
   if (isPlainObject(defaults) && isPlainObject(persisted)) {
@@ -246,7 +255,17 @@ const loadState = (storageKey: string = DEFAULT_STORAGE_KEY): Record<string, unk
     const resolvedKey = storageKey || DEFAULT_STORAGE_KEY;
     const serializedState = localStorage.getItem(resolvedKey);
     if (serializedState === null) {
-      return {};
+      return {
+        actions: undefined,
+        settings: undefined,
+        theming: undefined,
+        preferences: undefined,
+        globalPreferences: undefined,
+        webPubSettings: undefined,
+        audioSettings: undefined,
+        readAlongPlayer: undefined,
+        readAlongSettings: undefined
+      };
     }
     
     // Parse the state
@@ -324,6 +343,8 @@ const saveState = (state: any, storageKey?: string, externalReducers: Record<str
     if (state.webPubSettings) stateToPersist.webPubSettings = state.webPubSettings;
     if (state.divinaSettings) stateToPersist.divinaSettings = state.divinaSettings;
     if (state.audioSettings) stateToPersist.audioSettings = state.audioSettings;
+    if (state.readAlongPlayer) stateToPersist.readAlongPlayer = state.readAlongPlayer;
+    if (state.readAlongSettings) stateToPersist.readAlongSettings = state.readAlongSettings;
     
     // External reducers to persist
     Object.entries(externalReducers).forEach(([key, config]) => {
@@ -356,6 +377,8 @@ export const makeStore = (storageKey?: string, externalReducers: Record<string, 
     divinaSettings: divinaSettingsReducer,
     audioSettings: audioSettingsReducer,
     player: playerReducer,
+    readAlongPlayer: readAlongPlayerReducer,
+    readAlongSettings: readAlongSettingsReducer,
     ...Object.entries(externalReducers).reduce((acc, [key, config]) => ({
       ...acc,
       [key]: config.reducer
@@ -386,6 +409,8 @@ export const makeStore = (storageKey?: string, externalReducers: Record<string, 
     webPubSettings: hydrateSlice("webPubSettings", webPubSettingsReducer),
     divinaSettings: hydrateSlice("divinaSettings", divinaSettingsReducer),
     audioSettings: hydrateSlice("audioSettings", audioSettingsReducer),
+    readAlongPlayer: hydrateSlice("readAlongPlayer", readAlongPlayerReducer),
+    readAlongSettings: hydrateSlice("readAlongSettings", readAlongSettingsReducer),
     // Include persisted state for external reducers that have it
     ...Object.entries(externalReducers).reduce((acc, [key, config]) => {
       if (config.persist && persistedState[key] !== undefined) {
