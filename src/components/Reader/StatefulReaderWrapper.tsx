@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, useEffect } from "react";
 
 import { Publication, Locator } from "@readium/shared";
-import { getScriptMode, GuidedNavigationProvider, ReadiumSpeechPlaybackEngine, AudioMseLoaderFactory } from "@readium/navigator";
+import { AudioMediaElementSetup, AudioMseLoaderFactory, ContextualizationOverrides, getScriptMode, GuidedNavigationProvider, ReadFromPointerRule, ReadiumSpeechPlaybackEngine, SegmentationOverrides, SubstitutionTable } from "@readium/navigator";
 import { ThThemeKeys, ThemeKeyType, useTheming } from "@/preferences";
 
 import { usePreferences } from "@/preferences/hooks/usePreferences";
@@ -26,8 +26,8 @@ import { SettingsReducerState } from "@/lib/settingsReducer";
 import { WebPubSettingsReducerState } from "@/lib/webPubSettingsReducer";
 import { DivinaSettingsReducerState } from "@/lib/divinaSettingsReducer";
 import { AudioSettingsState } from "@/lib/audioSettingsReducer";
-import { ReadAlongSettingsReducerState } from "@/lib/readAlongSettingsReducer";
-import { ReadAlongPlayerReducerState } from "@/lib/readAlongPlayerReducer";
+import { ReadAloudSettingsReducerState } from "@/lib/readAloudSettingsReducer";
+import { ReadAloudPlayerReducerState } from "@/lib/readAloudPlayerReducer";
 import { ThemeStateObject } from "@/lib/themeReducer";
 import { propsToCSSVars } from "@/core/Helpers/propsToCSSVars";
 import { prefixString } from "@/core/Helpers/prefixString";
@@ -57,8 +57,8 @@ export interface StoredSettings {
   webPubSettings?: Partial<WebPubSettingsReducerState>;
   divinaSettings?: Partial<DivinaSettingsReducerState>;
   audioSettings?: Partial<AudioSettingsState>;
-  readAlongSettings?: Partial<ReadAlongSettingsReducerState>;
-  readAlongPlayer?: Pick<ReadAlongPlayerReducerState, "isActive" | "layout">;
+  readAloudSettings?: Partial<ReadAloudSettingsReducerState>;
+  readAloudPlayer?: Pick<ReadAloudPlayerReducerState, "isActive" | "layout">;
   theme?: ThemeStateObject;
 }
 
@@ -67,10 +67,14 @@ export interface SettingsStorage {
   set: (settings: StoredSettings) => void | Promise<void>;
 }
 
-export interface ReadAlongConfig {
+export interface ReadAloudConfig {
   provider?: (publication: Publication) => GuidedNavigationProvider;
   // Called on each start, as the read-aloud navigator destroys its engine when it stops
-  engine?: (publication: Publication) => ReadiumSpeechPlaybackEngine;
+  engine?: (publication: Publication) => ReadiumSpeechPlaybackEngine | Promise<ReadiumSpeechPlaybackEngine>;
+  readFromPointerRules?: ReadFromPointerRule[];
+  contextualizationOverrides?: ContextualizationOverrides;
+  segmentationOverrides?: SegmentationOverrides;
+  substitutions?: SubstitutionTable;
 }
 
 export interface StatefulReaderProps {
@@ -80,7 +84,7 @@ export interface StatefulReaderProps {
   positionStorage?: PositionStorage;
   publicationKey?: string | null;
   settingsStorage?: SettingsStorage;
-  readAlong?: ReadAlongConfig;
+  readAloud?: ReadAloudConfig;
   containerRefSetter?: (el: Element | null) => void;
 }
 
@@ -104,7 +108,7 @@ export interface ReaderComponentProps<
   positionStorage?: PositionStorage;
   publicationKey?: string | null;
   settingsStorage?: SettingsStorage;
-  readAlong?: ReadAlongConfig;
+  readAloud?: ReadAloudConfig;
   plugins?: ReaderPlugins;
   i18n?: Partial<InitOptions>;
   /**
@@ -112,7 +116,7 @@ export interface ReaderComponentProps<
    * the first src is assigned, so the host can prepare it. Use for MSE/EME
    * setups. Loading is deferred until a returned promise settles.
    */
-  mediaElementSetup?: (element: HTMLMediaElement) => void | Promise<void>;
+  mediaElementSetup?: AudioMediaElementSetup;
   /**
    * Audio profile only: when provided, media bytes reach the playback element
    * through Media Source Extensions — the navigator creates one loader per
@@ -203,7 +207,7 @@ interface AudioContentProps {
   settingsStorage?: SettingsStorage;
   coverUrl?: string;
   externalLoading: boolean;
-  mediaElementSetup?: (element: HTMLMediaElement) => void | Promise<void>;
+  mediaElementSetup?: AudioMediaElementSetup;
   /**
    * Audio profile only: MSE loader factory — see
    * {@link ReaderComponentProps.audioMseLoaderFactory}.
@@ -261,7 +265,7 @@ interface ReaderContentProps {
   positionStorage?: PositionStorage;
   publicationKey?: string | null;
   settingsStorage?: SettingsStorage;
-  readAlong?: ReadAlongConfig;
+  readAloud?: ReadAloudConfig;
   plugins?: ThPlugin[];
   coverUrl?: string;
 }

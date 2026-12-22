@@ -65,7 +65,8 @@
       },
       "back": {
         "trigger": "Back"
-      }
+      },
+      "resize": "Resize"
     },
     "navigation": {
       "scroll": {
@@ -124,7 +125,7 @@
         "max": "Max"
       }
     },
-    "readAlong": {
+    "readAloud": {
       "player": {
         "actions": "Player actions",
         "mediaActions": "Read aloud actions"

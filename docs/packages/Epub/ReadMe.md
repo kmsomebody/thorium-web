@@ -9,11 +9,7 @@ It also provides with its components to build your owns in a consistent way, and
 
 ## Installation
 
-Thorium Web relies on peer dependencies to work. You must install them manually.
-
-```bash
-npm install @edrlab/thorium-web @readium/css @readium/navigator @readium/navigator-html-injectables @readium/shared react-redux @reduxjs/toolkit i18next i18next-browser-languagedetector i18next-http-backend motion react-aria react-aria-components react-stately react-modal-sheet react-resizable-panels 
-```
+Thorium Web relies on peer dependencies to work. You must install them manually, see [Usage](../ReadMe.md#usage) for the command.
 
 ## Reader Component
 
@@ -27,6 +23,7 @@ You can use it like this:
 ```jsx
 import { 
   usePublication, 
+  usePreferences, 
   StatefulReader, 
   ThStoreProvider, 
   ThPreferencesProvider, 
@@ -78,10 +75,10 @@ const ReaderWithTheming = ({ publication, localDataKey }) => {
     onReducedTransparencyChange: (reducedTransparency) => dispatch(setReducedTransparency(reducedTransparency))
   });
 
-  return <StatefulReader ref={ setContainerRef } publication={ publication } localDataKey={ localDataKey } />;
+  return <StatefulReader containerRefSetter={ setContainerRef } publication={ publication } localDataKey={ localDataKey } />;
 };
 
-const App = ({ manifestUrl }) => {
+const PublicationReader = ({ manifestUrl }) => {
   const { publication, localDataKey, isLoading, error } = usePublication({
     url: manifestUrl,
     onError: (error) => console.error("Publication loading error:", error)
@@ -91,18 +88,22 @@ const App = ({ manifestUrl }) => {
   if (error) return <div>Error: {error}</div>;
 
   return (
-    <ThStoreProvider>
-      <ThPreferencesProvider>
-        <ThI18nProvider>
-          <ReaderWithTheming 
-            publication={ publication } 
-            localDataKey={ localDataKey } 
-          />
-        </ThI18nProvider>
-      </ThPreferencesProvider>
-    </ThStoreProvider>
+    <ThPreferencesProvider>
+      <ThI18nProvider>
+        <ReaderWithTheming 
+          publication={ publication } 
+          localDataKey={ localDataKey } 
+        />
+      </ThI18nProvider>
+    </ThPreferencesProvider>
   );
 };
+
+const App = ({ manifestUrl }) => (
+  <ThStoreProvider>
+    <PublicationReader manifestUrl={ manifestUrl } />
+  </ThStoreProvider>
+);
 ```
 
 The Reader expects the following props:
@@ -112,7 +113,7 @@ The Reader expects the following props:
 - `plugins` (optional): the components (actions, settings) to use in the reader. More below.
 - `positionStorage` (optional): custom storage interface for position data.
 - `settingsStorage` (optional): custom storage interface for the publication’s settings, see [SettingsStorage Interface](../Reader/ReadMe.md#settingsstorage-interface).
-- `readAlong` (optional): factories for read along’s Guided Navigation provider and speech engine, see [Read Along](../../customization/ReadAlong.md#provider-and-engine).
+- `readAloud` (optional): factories for read aloud’s Guided Navigation provider and speech engine, see [Read Aloud](../../customization/ReadAloud.md#provider-and-engine).
 
 You can take a look how the NextJS app is currently doing in [the Read Page](../../../src/app/read/[identifier]/page.tsx).
 
@@ -254,6 +255,7 @@ import {
   createDefaultPlugin, 
   StatefulReader, 
   StatefulReaderProps, 
+  usePreferences, 
   useAppSelector, 
   useAppDispatch,
   setBreakpoint,
@@ -309,7 +311,7 @@ const ReaderWithCustomPlugins = ({
     
   return (
     <StatefulReader 
-      ref={ setContainerRef }
+      containerRefSetter={ setContainerRef }
       publication={ publication } 
       localDataKey={ localDataKey } 
       plugins={ plugins }
@@ -360,9 +362,9 @@ Then in your app:
 
 ```tsx
 import { MyCustomReader } from "./MyCustomReader";
-import { usePublication } from "@edrlab/thorium-web/epub";
+import { usePublication, ThStoreProvider, ThPreferencesProvider, ThI18nProvider } from "@edrlab/thorium-web/epub";
 
-const App = ({ manifestUrl }) => {
+const PublicationReader = ({ manifestUrl }) => {
   const { publication, localDataKey, isLoading, error } = usePublication({
     url: manifestUrl,
     onError: (error) => console.error("Publication loading error:", error)
@@ -372,13 +374,22 @@ const App = ({ manifestUrl }) => {
   if (error) return <div>Error: {error}</div>;
 
   return (
-    <MyCustomReader 
-      publication={ publication } 
-      localDataKey={ localDataKey }
-      plugins={ customPlugins }
-    />
+    <ThPreferencesProvider>
+      <ThI18nProvider>
+        <MyCustomReader 
+          publication={ publication } 
+          localDataKey={ localDataKey }
+        />
+      </ThI18nProvider>
+    </ThPreferencesProvider>
   );
 };
+
+const App = ({ manifestUrl }) => (
+  <ThStoreProvider>
+    <PublicationReader manifestUrl={ manifestUrl } />
+  </ThStoreProvider>
+);
 ```
 
 Of course you could also cherry-pick from the default components and only add the ones you need instead of using the `createDefaultPlugin` helper.

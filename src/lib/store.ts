@@ -13,8 +13,8 @@ import webPubSettingsReducer, { WebPubSettingsReducerState } from "./webPubSetti
 import divinaSettingsReducer, { DivinaSettingsReducerState } from "./divinaSettingsReducer";
 import audioSettingsReducer, { AudioSettingsState } from "./audioSettingsReducer";
 import playerReducer, { PlayerReducerState } from "./playerReducer";
-import readAlongPlayerReducer, { ReadAlongPlayerReducerState } from "./readAlongPlayerReducer";
-import readAlongSettingsReducer, { ReadAlongSettingsReducerState } from "./readAlongSettingsReducer";
+import readAloudPlayerReducer, { ReadAloudPlayerReducerState } from "./readAloudPlayerReducer";
+import readAloudSettingsReducer, { ReadAloudSettingsReducerState } from "./readAloudSettingsReducer";
 
 import { defaultSettingsStorageStrategies, ThSettingsStorageStrategies } from "./settingsStorageStrategies";
 import { withoutLocalSettings } from "./helpers/settingsStorage";
@@ -39,8 +39,8 @@ export type RootState = {
   divinaSettings: DivinaSettingsReducerState;
   audioSettings: AudioSettingsState;
   player: PlayerReducerState;
-  readAlongPlayer: ReadAlongPlayerReducerState;
-  readAlongSettings: ReadAlongSettingsReducerState;
+  readAloudPlayer: ReadAloudPlayerReducerState;
+  readAloudSettings: ReadAloudSettingsReducerState;
   [key: string]: any; // For external reducers
 };
 
@@ -266,7 +266,7 @@ const loadState = (storageKey: string = DEFAULT_STORAGE_KEY): Record<string, unk
         globalPreferences: undefined,
         webPubSettings: undefined,
         audioSettings: undefined,
-        readAlongSettings: undefined
+        readAloudSettings: undefined
       };
     }
     
@@ -345,7 +345,7 @@ const saveState = (state: any, storageKey?: string, externalReducers: Record<str
     if (state.webPubSettings) stateToPersist.webPubSettings = state.webPubSettings;
     if (state.divinaSettings) stateToPersist.divinaSettings = state.divinaSettings;
     if (state.audioSettings) stateToPersist.audioSettings = state.audioSettings;
-    if (state.readAlongSettings) stateToPersist.readAlongSettings = state.readAlongSettings;
+    if (state.readAloudSettings) stateToPersist.readAloudSettings = state.readAloudSettings;
     
     // External reducers to persist
     Object.entries(externalReducers).forEach(([key, config]) => {
@@ -382,8 +382,8 @@ export const makeStore = (
     divinaSettings: divinaSettingsReducer,
     audioSettings: audioSettingsReducer,
     player: playerReducer,
-    readAlongPlayer: readAlongPlayerReducer,
-    readAlongSettings: readAlongSettingsReducer,
+    readAloudPlayer: readAloudPlayerReducer,
+    readAloudSettings: readAloudSettingsReducer,
     ...Object.entries(externalReducers).reduce((acc, [key, config]) => ({
       ...acc,
       [key]: config.reducer
@@ -414,7 +414,7 @@ export const makeStore = (
     webPubSettings: hydrateSlice("webPubSettings", webPubSettingsReducer),
     divinaSettings: hydrateSlice("divinaSettings", divinaSettingsReducer),
     audioSettings: hydrateSlice("audioSettings", audioSettingsReducer),
-    readAlongSettings: hydrateSlice("readAlongSettings", readAlongSettingsReducer),
+    readAloudSettings: hydrateSlice("readAloudSettings", readAloudSettingsReducer),
     // Include persisted state for external reducers that have it
     ...Object.entries(externalReducers).reduce((acc, [key, config]) => {
       if (config.persist && persistedState[key] !== undefined) {

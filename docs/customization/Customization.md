@@ -236,7 +236,7 @@ You can customize the order of the actions for each format/rendition the Reader 
 - `webPubOrder` for WebPub;
 - `divinaOrder` for Divina.
 
-Enum `ThActionKeys` is provided to keep things consistent across the entire codebase.
+Enum `ThActionsKeys` is provided to keep things consistent across the entire codebase.
 
 For instance:
 
@@ -244,15 +244,15 @@ For instance:
 actions: {
   ...
   reflowOrder: [
-    ThActionKeys.settings,
-    ThActionKeys.toc,
-    ThActionKeys.fullscreen
+    ThActionsKeys.settings,
+    ThActionsKeys.toc,
+    ThActionsKeys.fullscreen
   ],
   divinaOrder: [
-    ThActionKeys.settings,
-    ThActionKeys.toc,
-    ThActionKeys.fullscreen,
-    ThActionKeys.jumpToPosition
+    ThActionsKeys.settings,
+    ThActionsKeys.toc,
+    ThActionsKeys.fullscreen,
+    ThActionsKeys.jumpToPosition
   ]
 }
 ```
@@ -276,7 +276,7 @@ For instance, if you want a popover sheet for Settings, except in the smaller br
 ```
 keys: {
   ...
-  [ThActionKeys.settings]: {
+  [ThActionsKeys.settings]: {
     ...
     sheet: {
       defaultSheet: ThSheetTypes.popover,
@@ -325,7 +325,7 @@ Be cautious with your key combinations. Some modifier+letter combinations produc
 **Example — single cross-platform combo:**
 
 ```typescript
-[ThActionKeys.toc]: {
+[ThActionsKeys.toc]: {
   shortcut: {
     label: "T",
     keyCombos: [{ keyCode: 84, shift: true, alt: true, suppressOnInteractiveElement: true }]
@@ -338,7 +338,7 @@ Will toggle the Table of Contents when Shift+Alt+T (Shift+Option+T on Mac) is pr
 **Example — platform-specific combos:**
 
 ```typescript
-[ThActionKeys.settings]: {
+[ThActionsKeys.settings]: {
   shortcut: {
     label: "D",
     keyCombos: [
@@ -377,11 +377,11 @@ Settings can be set and or nested in a specific order for both reflowable and Fi
 
 See [Settings doc](./Settings.md) for more details.
 
-## Read Along
+## Read Aloud
 
-Read along reads EPUB and WebPub publications aloud. Its action, players, actions and settings are configured in `actions.keys.readAlong` and `readAlong`.
+Read aloud reads EPUB and WebPub publications with text-to-speech. Its action, players, actions and settings are configured in `actions.keys.readAloud` and `readAloud`.
 
-See [Read Along doc](./ReadAlong.md) for more details.
+See [Read Aloud doc](./ReadAloud.md) for more details.
 
 ## Content Protection
 

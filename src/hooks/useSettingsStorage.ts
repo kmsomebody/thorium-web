@@ -9,13 +9,13 @@ import { getFieldStrategy, getPublicationFields, getThemeStrategy, SettingsScope
 import { HydratePayload } from "@/lib/helpers/hydrateState";
 import { getFromIndexedDB, setInIndexedDB } from "@/lib/helpers/indexedDB";
 
-import { useReadAlongVerbosity } from "@/components/ReadAlong/Hooks/useReadAlongVerbosity";
+import { useReadAloudVerbosity } from "@/components/ReadAloud/Hooks/useReadAloudVerbosity";
 
 import { useAppDispatch, useAppSelector, useAppStore } from "@/lib/hooks";
 import { hydrateAudioSettings } from "@/lib/audioSettingsReducer";
 import { hydrateDivinaSettings } from "@/lib/divinaSettingsReducer";
-import { hydrateReadAlongPlayer } from "@/lib/readAlongPlayerReducer";
-import { hydrateReadAlongSettings } from "@/lib/readAlongSettingsReducer";
+import { hydrateReadAloudPlayer } from "@/lib/readAloudPlayerReducer";
+import { hydrateReadAloudSettings } from "@/lib/readAloudSettingsReducer";
 import { hydrateSettings } from "@/lib/settingsReducer";
 import { hydrateTheme } from "@/lib/themeReducer";
 import { hydrateWebPubSettings } from "@/lib/webPubSettingsReducer";
@@ -25,8 +25,8 @@ import debounce from "debounce";
 type ReaderProfileKey = Exclude<ReaderProfile, undefined>;
 
 const PROFILE_SLICES: Record<ReaderProfileKey, SettingsSlice[]> = {
-  epub: ["settings", "readAlongSettings"],
-  webPub: ["webPubSettings", "readAlongSettings"],
+  epub: ["settings", "readAloudSettings"],
+  webPub: ["webPubSettings", "readAloudSettings"],
   divina: ["divinaSettings"],
   audio: ["audioSettings"]
 };
@@ -36,10 +36,10 @@ const HYDRATE_ACTIONS: Record<SettingsSlice, (payload: HydratePayload<any>) => {
   webPubSettings: hydrateWebPubSettings,
   divinaSettings: hydrateDivinaSettings,
   audioSettings: hydrateAudioSettings,
-  readAlongSettings: hydrateReadAlongSettings
+  readAloudSettings: hydrateReadAloudSettings
 };
 
-const READ_ALONG_PROFILES: ReaderProfileKey[] = ["epub", "webPub"];
+const READ_ALOUD_PROFILES: ReaderProfileKey[] = ["epub", "webPub"];
 
 const SCOPE_THEMES: Record<SettingsScope, ThemeKey | null> = {
   reflow: "reflow",
@@ -47,7 +47,7 @@ const SCOPE_THEMES: Record<SettingsScope, ThemeKey | null> = {
   webPub: null,
   divina: "fxl",
   audio: "audio",
-  readAlong: null
+  readAloud: null
 };
 
 const pick = (source: object | undefined, fields: string[]): Record<string, unknown> => {
@@ -59,43 +59,51 @@ export const useSettingsStorage = (key: string | null, profile: ReaderProfileKey
   const dispatch = useAppDispatch();
   // Stores not made with makeStore have no strategies of their own
   const strategies = useAppStore().settingsStorageStrategies ?? defaultSettingsStorageStrategies;
-  const [isHydrated, setIsHydrated] = useState(false);
+  const [hydratedKey, setHydratedKey] = useState<string | null | undefined>(undefined);
+  const isHydrated = hydratedKey === key;
 
   const settings = useAppSelector(state => state.settings);
   const webPubSettings = useAppSelector(state => state.webPubSettings);
   const divinaSettings = useAppSelector(state => state.divinaSettings);
   const audioSettings = useAppSelector(state => state.audioSettings);
-  const readAlongSettings = useAppSelector(state => state.readAlongSettings);
-  const isReadAlongActive = useAppSelector(state => state.readAlongPlayer.isActive);
-  const readAlongLayout = useAppSelector(state => state.readAlongPlayer.layout);
+  const readAloudSettings = useAppSelector(state => state.readAloudSettings);
+  const isReadAloudActive = useAppSelector(state => state.readAloudPlayer.isActive);
+  const readAloudLayout = useAppSelector(state => state.readAloudPlayer.layout);
   const theme = useAppSelector(state => state.theming.theme);
   const isFXL = useAppSelector(state => state.publication.isFXL);
-  const { verbosityKey } = useReadAlongVerbosity();
+  const { verbosityKey } = useReadAloudVerbosity();
 
   // Like the settings orders, and the reader's own theme
   const scope: SettingsScope = profile === "epub" ? (isFXL ? "fxl" : "reflow") : profile;
   const themeKey = SCOPE_THEMES[scope];
   const themeStrategy = getThemeStrategy(strategies, scope);
-  const sliceScope = useCallback((slice: SettingsSlice): SettingsScope => slice === "readAlongSettings" ? "readAlong" : scope, [scope]);
+  const sliceScope = useCallback((slice: SettingsSlice): SettingsScope => slice === "readAloudSettings" ? "readAloud" : scope, [scope]);
 
   const hasStorage = !!key || !!customStorage;
 
   // Seeded on first open, from the global settings
   const hasEntry = useRef(false);
 
-  // Integrators may pass a new storage object on each render, only the first one is read
-  const hydratedKey = useRef<string | null | undefined>(undefined);
+  // Integrators may pass a new storage object on each render, so it is read when used
+  const storageRef = useRef(customStorage);
+  useEffect(() => {
+    storageRef.current = customStorage;
+  }, [customStorage]);
+
+  // Loaded once per key: the reader remounts for a new one, as it returns null until hydrated
+  const loadingKey = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    if (hydratedKey.current === key) return;
-    hydratedKey.current = key;
+    if (loadingKey.current === key) return;
+    loadingKey.current = key;
 
     let cancelled = false;
     let done = false;
 
     const hydrate = async () => {
-      const stored: StoredSettings | undefined = customStorage
-        ? await customStorage.get()
+      const storage = storageRef.current;
+      const stored: StoredSettings | undefined = storage
+        ? await storage.get()
         : key ? await getFromIndexedDB<StoredSettings>("settings", key) : undefined;
       if (cancelled) return;
 
@@ -112,51 +120,52 @@ export const useSettingsStorage = (key: string | null, profile: ReaderProfileKey
         else if (themeStrategy === ThSettingsStorageStrategy.local) dispatch(hydrateTheme({ values: {}, reset: [themeKey] }));
       }
 
-      // Not a setting, but never stored globally, so a publication without its own starts with read along off
-      if (READ_ALONG_PROFILES.includes(profile)) dispatch(hydrateReadAlongPlayer(stored?.readAlongPlayer ?? {}));
+      // Not a setting, but never stored globally, so a publication without its own starts with read aloud off
+      if (READ_ALOUD_PROFILES.includes(profile)) dispatch(hydrateReadAloudPlayer(stored?.readAloudPlayer ?? {}));
 
       hasEntry.current = !!stored;
       done = true;
-      setIsHydrated(true);
+      setHydratedKey(key);
     };
 
     hydrate().catch((error) => {
       console.warn("Settings storage:", error);
       done = true;
-      if (!cancelled) setIsHydrated(true);
+      if (!cancelled) setHydratedKey(key);
     });
 
     return () => {
       cancelled = true;
       // Interrupted before loading, so the next run loads again
-      if (!done && hydratedKey.current === key) hydratedKey.current = undefined;
+      if (!done && loadingKey.current === key) loadingKey.current = undefined;
     };
-  }, [key, profile, customStorage, strategies, sliceScope, themeKey, themeStrategy, dispatch]);
+  }, [key, profile, strategies, sliceScope, themeKey, themeStrategy, dispatch]);
 
   const current = useMemo(() => {
-    const slices: Record<SettingsSlice, object> = { settings, webPubSettings, divinaSettings, audioSettings, readAlongSettings };
+    const slices: Record<SettingsSlice, object> = { settings, webPubSettings, divinaSettings, audioSettings, readAloudSettings };
     const stored: StoredSettings = {};
 
     PROFILE_SLICES[profile].forEach((slice) => {
       const values = pick(slices[slice], getPublicationFields(strategies, sliceScope(slice), slice));
       // Kept per format, only this publication's is stored
-      if (slice === "readAlongSettings" && "verbosity" in values) {
-        const verbosity = typeof readAlongSettings.verbosity === "object" ? readAlongSettings.verbosity?.[verbosityKey] : undefined;
+      if (slice === "readAloudSettings" && "verbosity" in values) {
+        const verbosity = typeof readAloudSettings.verbosity === "object" ? readAloudSettings.verbosity?.[verbosityKey] : undefined;
         values.verbosity = verbosity ? { [verbosityKey]: verbosity } : {};
       }
       Object.assign(stored, { [slice]: values });
     });
 
     if (themeKey && themeStrategy !== ThSettingsStorageStrategy.global) stored.theme = { [themeKey]: theme[themeKey] };
-    if (READ_ALONG_PROFILES.includes(profile)) stored.readAlongPlayer = { isActive: isReadAlongActive, layout: readAlongLayout };
+    if (READ_ALOUD_PROFILES.includes(profile)) stored.readAloudPlayer = { isActive: isReadAloudActive, layout: readAloudLayout };
 
     return stored;
-  }, [profile, strategies, sliceScope, settings, webPubSettings, divinaSettings, audioSettings, readAlongSettings, verbosityKey, themeStrategy, themeKey, theme, isReadAlongActive, readAlongLayout]);
+  }, [profile, strategies, sliceScope, settings, webPubSettings, divinaSettings, audioSettings, readAloudSettings, verbosityKey, themeStrategy, themeKey, theme, isReadAloudActive, readAloudLayout]);
 
   const save = useMemo(() => debounce((value: StoredSettings) => {
-    if (customStorage) void customStorage.set(value);
+    const storage = storageRef.current;
+    if (storage) void storage.set(value);
     else if (key) void setInIndexedDB("settings", key, value);
-  }, 250), [customStorage, key]);
+  }, 250), [key]);
 
   // So that the last change isn't lost when the reader closes
   useEffect(() => {
@@ -164,19 +173,19 @@ export const useSettingsStorage = (key: string | null, profile: ReaderProfileKey
   }, [save]);
 
   // Global changes then only affect new publications, as with Thorium Mobile
-  const isFirstRun = useRef(true);
+  const seededKey = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     if (!isHydrated || !hasStorage) return;
-    if (isFirstRun.current) {
-      isFirstRun.current = false;
+    if (seededKey.current !== key) {
+      seededKey.current = key;
       if (hasEntry.current) return;
       save(current);
       save.flush();
       return;
     }
     save(current);
-  }, [isHydrated, hasStorage, current, save]);
+  }, [isHydrated, hasStorage, key, current, save]);
 
   return isHydrated;
 };
