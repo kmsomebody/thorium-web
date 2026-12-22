@@ -55,8 +55,8 @@ import { useTocEntryTracking } from "@/components/Actions/Toc/useTocEntryTrackin
 import { useTocTreeBuilder } from "@/core/Hooks/useTocTreeBuilder";
 import { usePositionStorage } from "@/hooks/usePositionStorage";
 import { useSettingsStorage } from "@/hooks/useSettingsStorage";
-import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
-import { resolveDocumentTitle } from "@/helpers/resolveDocumentTitle";
+//import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
+//import { resolveDocumentTitle } from "@/helpers/resolveDocumentTitle";
 import { useSpacingPresets } from "../Settings/Spacing/hooks/useSpacingPresets";
 import { useFonts } from "@/core/Hooks/fonts/useFonts";
 import { useZoomCallbacks } from "@/components/Settings/hooks/useZoomCallbacks";
@@ -229,7 +229,7 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
   const { updateAdjacentItems, clearAdjacentItems } = useTimelineAdjacency(getNavigatorTimeline);
   const { updateCurrentTocEntry, clearCurrentTocEntry } = useTocEntryTracking(getNavigatorTimeline, tocTree);
 
-  const timeline = usePublicationProgress({
+  /*const timeline =*/ usePublicationProgress({
     publication: publication,
     getNavigatorTimeline,
     currentTimelineItem,
@@ -241,7 +241,8 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
     }
   });
 
-  useDocumentTitle(resolveDocumentTitle(preferences.metadata?.documentTitle?.format, timeline, t));
+  // Disabled so that the host app controls the document title
+  //useDocumentTitle(resolveDocumentTitle(preferences.metadata?.documentTitle?.format, timeline, t));
 
   const toggleIsImmersive = useCallback(() => {
     // If tap/click in iframe, then header/footer no longer hoovering

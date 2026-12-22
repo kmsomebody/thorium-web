@@ -33,7 +33,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { resolveAudioContentProtectionConfig } from "@/preferences/models/protection";
 import { usePositionStorage } from "@/hooks/usePositionStorage";
 import { useSettingsStorage } from "@/hooks/useSettingsStorage";
-import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
+//import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
 import { useAudioPlayerInit } from "./Hooks/useAudioPlayerInit";
 import { useAudioKeyboardPeripherals } from "./Hooks/useAudioKeyboardPeripherals";
 import { useFocusedDockableKey } from "../Docking/hooks/useFocusedDockableKey";
@@ -188,8 +188,9 @@ const StatefulPlayerInner = ({ publication, localDataKey, positionStorage, cover
 
   const { setLocalData, getLocalData } = usePositionStorage(localDataKey, positionStorage);
 
-  const documentTitle = publication?.metadata?.title?.getTranslation("en");
-  useDocumentTitle(documentTitle);
+  // Disabled so that the host app controls the document title
+  //const documentTitle = publication?.metadata?.title?.getTranslation("en");
+  //useDocumentTitle(documentTitle);
 
   const tocTree = useAppSelector(state => state.publication.toc?.tree);
 

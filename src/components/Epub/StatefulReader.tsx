@@ -62,8 +62,8 @@ import { useTimelineAdjacency } from "@/core/Hooks/useTimelineAdjacency";
 import { useTocEntryTracking } from "@/components/Actions/Toc/useTocEntryTracking";
 import { useTocTreeBuilder } from "@/core/Hooks/useTocTreeBuilder";
 import { useIsScroll, usePositionStorage, useSettingsStorage } from "@/hooks";
-import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
-import { resolveDocumentTitle } from "@/helpers/resolveDocumentTitle";
+//import { useDocumentTitle } from "@/core/Hooks/useDocumentTitle";
+//import { resolveDocumentTitle } from "@/helpers/resolveDocumentTitle";
 import { useSpacingPresets } from "../Settings/Spacing/hooks/useSpacingPresets";
 import { usePaginatedArrows } from "@/hooks/usePaginatedArrows";
 import { useFonts } from "@/core/Hooks/fonts/useFonts";
@@ -303,7 +303,7 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
   const { updateAdjacentItems, clearAdjacentItems } = useTimelineAdjacency(getNavigatorTimeline);
   const { updateCurrentTocEntry, clearCurrentTocEntry } = useTocEntryTracking(getNavigatorTimeline, tocTree);
 
-  const timeline = usePublicationProgress({
+  /*const timeline =*/ usePublicationProgress({
     publication: publication,
     getNavigatorTimeline,
     currentTimelineItem,
@@ -315,7 +315,8 @@ const StatefulReaderInner = ({ publication, localDataKey, positionStorage, readA
     }
   });
 
-  useDocumentTitle(resolveDocumentTitle(preferences.metadata?.documentTitle?.format, timeline, t));
+  // Disabled so that the host app controls the document title
+  //useDocumentTitle(resolveDocumentTitle(preferences.metadata?.documentTitle?.format, timeline, t));
 
   const activateImmersiveOnAction = useCallback(() => {
     if (!cache.current.isImmersive) dispatch(setImmersive(true));
